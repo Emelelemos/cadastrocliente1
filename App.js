@@ -1,53 +1,114 @@
-import React from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, Image } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import React, { useState } from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import {View,Text,TextInput,TouchableOpacity,FlatList,StyleSheet,Alert,Image,} from "react-native";
 
 const Stack = createNativeStackNavigator();
 
+export default function App() {
+  const [contatos, setContatos] = useState([
+    {
+      id: "1",
+      nome: "Marcos Andrade",
+      email: "mand@gmail.com",
+      telefone: "81 988553424",
+    },
+    {
+      id: "2",
+      nome: "Patrícia Tavares",
+      email: "pat@gmail.com",
+      telefone: "81 998765332",
+    },
+  ]);
 
-function LoginScreen({ navigation }) {
-  const [text, onChangeText] = React.useState('');
-  const [number, onChangeNumber] = React.useState('');
+
+  const adicionarContato = (contato) => {
+    setContatos([...contatos, { ...contato, id: Date.now().toString() }]);
+  };
+
+  const editarContato = (contatoAtualizado) => {
+    setContatos(
+      contatos.map((c) =>
+        c.id === contatoAtualizado.id ? contatoAtualizado : c
+      )
+    );
+  };
+
+
+  const excluirContato = (id) => {
+    setContatos(contatos.filter((c) => c.id !== id));
+  };
 
   return (
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen name="Login">
+          {(props) => <LoginScreen {...props} />}
+        </Stack.Screen>
+
+        <Stack.Screen name="CadastroUsuario" component={CadastroUsuarioScreen} />
+
+        <Stack.Screen name="ListaContatos">
+          {(props) => (
+            <ListaContatosScreen
+              {...props}
+              contatos={contatos}
+              excluirContato={excluirContato}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="CadastroContato">
+          {(props) => (
+            <CadastroContatoScreen
+              {...props}
+              adicionarContato={adicionarContato}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="EditarContato">
+          {(props) => (
+            <EditarContatoScreen
+              {...props}
+              editarContato={editarContato}
+              excluirContato={excluirContato}
+            />
+          )}
+        </Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+
+function LoginScreen({ navigation }) {
+  return (
     <View style={styles.container}>
-      <Image
-        style={styles.tinyLogo}
+      
+      <Text style={styles.title}>LOGIN</Text>
+        <Image
+        style={styles.logo}
         source={{
-          uri: 'https://cdn-icons-png.flaticon.com/512/3364/3364044.png',
+          uri: "https://cdn-icons-png.flaticon.com/512/3364/3364044.png",
         }}
       />
-      
-      <Text>Login</Text>
 
-      <TextInput
-        style={styles.input}
-        onChangeText={onChangeText}
-        value={text}
-
-      />
-      <Text>Senha</Text>
-      <TextInput
-        style={styles.input}
-        onChangeText={onChangeNumber}
-        value={number}
-        placeholder="Senha"
-        secureTextEntry={true}
-      />
+      <TextInput placeholder="Login" style={styles.input} />
+      <TextInput placeholder="Senha" secureTextEntry style={styles.input} />
 
       <TouchableOpacity
         style={styles.button}
-        onPress={() => navigation.navigate('ListaContatos')}
+        onPress={() => navigation.navigate("ListaContatos")}
       >
         <Text style={styles.buttonText}>Login</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={{ marginTop: 15 }}
-        onPress={() => navigation.navigate('CadastroUsuario')}
+        style={[styles.button, { backgroundColor: "red" }]}
+        onPress={() => navigation.navigate("CadastroUsuario")}
       >
-          <Text style={styles.buttonText1}>Cadastre-se</Text>
+        <Text style={styles.buttonText}>Cadastre-se</Text>
       </TouchableOpacity>
     </View>
   );
@@ -57,6 +118,12 @@ function CadastroUsuarioScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Cadastro de Usuário</Text>
+
+      <TextInput placeholder="Nome" style={styles.input} />
+      <TextInput placeholder="CPF" style={styles.input} />
+      <TextInput placeholder="Email" style={styles.input} />
+      <TextInput placeholder="Senha" style={styles.input} />
+
       <TouchableOpacity
         style={styles.button}
         onPress={() => navigation.goBack()}
@@ -67,47 +134,71 @@ function CadastroUsuarioScreen({ navigation }) {
   );
 }
 
-function ListaContatosScreen({ navigation }) {
-  const [contatos, setContatos] = React.useState([
-    { id: '1', nome: 'Marcos Andrade', telefone: '99999-1111' },
-    { id: '2', nome: 'Patricia Tavares', telefone: '98888-2222' },
-    { id: '2', nome: 'Rodrigo Antunes', telefone: '98888-3333' },
-  ]);
-
+function ListaContatosScreen({ navigation, contatos, excluirContato }) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Lista de Contatos</Text>
 
+      <FlatList
+        data={contatos}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.card}
+            onPress={() =>
+              navigation.navigate("EditarContato", { contato: item })
+            }
+          >
+            <Text style={styles.nome}>{item.nome}</Text>
+            <Text>{item.telefone}</Text>
+          </TouchableOpacity>
+        )}
+      />
+
       <TouchableOpacity
         style={styles.button}
-        onPress={() => navigation.navigate('CadastroContato')}
+        onPress={() => navigation.navigate("CadastroContato")}
       >
-        <Text style={styles.buttonText}>+ </Text>
+        <Text style={styles.buttonText}>+ Novo Contato</Text>
       </TouchableOpacity>
-
-      {contatos.map((c) => (
-        <View key={c.id} style={{ marginVertical: 10 }}>
-          <Text style={{ color: 'black' }}>{c.nome}</Text>
-          <Text style={{ color: 'black' }}>{c.telefone}</Text>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.navigate('EditarContato', { contato: c })}
-          >
-            <Text>Editar</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
     </View>
   );
 }
 
-function CadastroContatoScreen({ navigation }) {
+function CadastroContatoScreen({ navigation, adicionarContato }) {
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [telefone, setTelefone] = useState("");
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Cadastro de Contato</Text>
+
+      <TextInput
+        placeholder="Nome"
+        style={styles.input}
+        value={nome}
+        onChangeText={setNome}
+      />
+      <TextInput
+        placeholder="Email"
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+      />
+      <TextInput
+        placeholder="Telefone"
+        style={styles.input}
+        value={telefone}
+        onChangeText={setTelefone}
+      />
+
       <TouchableOpacity
         style={styles.button}
-        onPress={() => navigation.goBack()}
+        onPress={() => {
+          adicionarContato({ nome, email, telefone });
+          navigation.goBack();
+        }}
       >
         <Text style={styles.buttonText}>Salvar</Text>
       </TouchableOpacity>
@@ -115,80 +206,97 @@ function CadastroContatoScreen({ navigation }) {
   );
 }
 
-function EditarContatoScreen({ route, navigation }) {
+function EditarContatoScreen({
+  route,
+  navigation,
+  editarContato,
+  excluirContato,
+}) {
   const { contato } = route.params;
+
+  const [nome, setNome] = useState(contato.nome);
+  const [email, setEmail] = useState(contato.email);
+  const [telefone, setTelefone] = useState(contato.telefone);
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Editar Contato</Text>
-      <Text style={{ color: 'black' }}>Nome: {contato.nome}</Text>
-      <Text style={{ color: 'black' }}>Telefone: {contato.telefone}</Text>
+
+      <TextInput value={nome} style={styles.input} onChangeText={setNome} />
+      <TextInput value={email} style={styles.input} onChangeText={setEmail} />
+      <TextInput
+        value={telefone}
+        style={styles.input}
+        onChangeText={setTelefone}
+      />
+
       <TouchableOpacity
         style={styles.button}
-        onPress={() => navigation.goBack()}
+        onPress={() => {
+          editarContato({ id: contato.id, nome, email, telefone });
+          navigation.goBack();
+        }}
       >
-        <Text style={styles.buttonText}>Salvar Alterações</Text>
+        <Text style={styles.buttonText}>Alterar</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: "red" }]}
+        onPress={() => {
+          excluirContato(contato.id);
+          navigation.navigate("ListaContatos");
+        }}
+      >
+        <Text style={styles.buttonText}>Excluir</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-export default function App() {
-  return (
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName="Login">
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="CadastroUsuario" component={CadastroUsuarioScreen} />
-        <Stack.Screen name="ListaContatos" component={ListaContatosScreen} />
-        <Stack.Screen name="CadastroContato" component={CadastroContatoScreen} />
-        <Stack.Screen name="EditarContato" component={EditarContatoScreen} />
-      </Stack.Navigator>
-    </NavigationContainer>
-  );
-}
+
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5e4e1',
-    alignItems: 'center',
-    justifyContent: 'center',
     padding: 20,
+    justifyContent: "center",
   },
-  tinyLogo: {
-    width: 80,
-    height: 80,
-    marginBottom: 20,
-  },
+  logo: {
+  width: 120,
+  height: 120,
+  alignSelf: "center",
+  marginBottom: 20,
+},
   title: {
-    fontSize: 28,
-    color: 'white',
+    fontSize: 22,
+    fontWeight: "bold",
     marginBottom: 20,
+    textAlign: "center",
   },
   input: {
-    width: 250,
-    height: 45,
-    marginVertical: 10,
     borderWidth: 1,
-    borderColor: '#38373a',
-    backgroundColor: 'white',
+    padding: 10,
+    marginBottom: 10,
     borderRadius: 5,
-    paddingHorizontal: 10,
   },
   button: {
-    marginTop: 15,
-    backgroundColor: '#423fec',
-    Color: '#cfcfda',
-    paddingVertical: 12,
-    width: 250,
+    backgroundColor: "#2E6BE6",
+    padding: 15,
+    marginTop: 10,
     borderRadius: 5,
-    alignItems: 'center',
   },
   buttonText: {
-    fontWeight: 'bold',
-    Color:'#e4e4e7',
+    color: "#fff",
+    textAlign: "center",
+    fontWeight: "bold",
   },
-  buttonText1:{
-    backgroundColor: '#ff3b0a'
-    
-  }
+  card: {
+    padding: 15,
+    borderWidth: 1,
+    borderRadius: 5,
+    marginBottom: 10,
+  },
+  nome: {
+    fontWeight: "bold",
+  },
 });
